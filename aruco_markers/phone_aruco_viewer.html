@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>YTÜ ÇDTP · ArUco DICT_4X4_50 (Telefon Ekranı)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f4f6f8;
+      color: #111;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    h1 { font-size: 18px; margin: 4px 0 8px; text-align: center; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    button {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.active {
+      background: #0e6ba8;
+      color: #fff;
+      border-color: #0e6ba8;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+    .quiet-zone {
+      background: #ffffff;
+      padding: 28px;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #markerWrap svg {
+      display: block;
+      shape-rendering: crispEdges;
+    }
+    .caption {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #475569;
+      text-align: center;
+    }
+    .tip {
+      max-width: 420px;
+      margin-top: 14px;
+      font-size: 12px;
+      color: #475569;
+      text-align: center;
+      line-height: 1.45;
+    }
+    @media print {
+      .controls, .slider-row, .tip, h1 { display: none; }
+      body { background: #fff; padding: 0; }
+      .quiet-zone { box-shadow: none; padding: 15mm; }
+    }
+  </style>
+</head>
+<body>
+  <h1>ÇDTP ArUco İşaretçisi (DICT_4X4_50)</h1>
+
+  <div class="controls">
+    <button id="btn-1" class="active" onclick="selectMarker(1)">ID 1 · Robot</button>
+    <button id="btn-0" onclick="selectMarker(0)">ID 0 · Zemin Referans</button>
+    <button id="btn-2" onclick="selectMarker(2)">ID 2 · İlaç Kutusu</button>
+    <button id="btn-3" onclick="selectMarker(3)">ID 3 · Şarj İstasyonu</button>
+    <button onclick="window.print()">Yazdır (A4)</button>
+  </div>
+
+  <div class="slider-row">
+    <label for="sizeRange">Ekran Boyutu:</label>
+    <input id="sizeRange" type="range" min="140" max="320" value="210" oninput="render()" />
+    <span id="sizeVal">210 px</span>
+  </div>
+
+  <div class="quiet-zone">
+    <div id="markerWrap"></div>
+    <div class="caption" id="caption">DICT_4X4_50 · ID 1 (Robot)</div>
+  </div>
+
+  <div class="tip">
+    <strong>İpucu:</strong> Telefon parlaklığını <strong>%40–%60</strong> aralığında tut ve
+    ekranı kameraya parlama yapmayacak hafif açıyla göster. Ekrandaki siyah karenin
+    kenar uzunluğunu cetvelle ölçüp (ör. 5.0 cm) uygulamadaki <em>Marker Boyutu</em> ayarına gir.
+  </div>
+
+  <script>
+    // Resmi OpenCV DICT_4X4_50 (predefined_dictionaries.hpp) 0° byte değerleri
+    const MARKERS = {
+      0: { bytes: [181, 50], label: "ID 0 · Zemin Referans" },
+      1: { bytes: [15, 154], label: "ID 1 · Robot" },
+      2: { bytes: [51, 45],  label: "ID 2 · İlaç Kutusu" },
+      3: { bytes: [153, 70], label: "ID 3 · Şarj İstasyonu" }
+    };
+
+    let currentId = 1;
+
+    function selectMarker(id) {
+      currentId = id;
+      for (const k of [0, 1, 2, 3]) {
+        document.getElementById("btn-" + k).classList.toggle("active", k === id);
+      }
+      render();
+    }
+
+    function render() {
+      const px = parseInt(document.getElementById("sizeRange").value, 10);
+      document.getElementById("sizeVal").textContent = px + " px";
+
+      const m = MARKERS[currentId];
+      const bits16 = (m.bytes[0] << 8) | m.bytes[1];
+
+      let rects = '<rect x="0" y="0" width="6" height="6" fill="#000000"/>';
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const bitIndex = r * 4 + c;
+          const isWhite = ((bits16 >> (15 - bitIndex)) & 1) === 1;
+          if (isWhite) {
+            rects += `<rect x="${c + 1}" y="${r + 1}" width="1" height="1" fill="#ffffff"/>`;
+          }
+        }
+      }
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 6 6">${rects}</svg>`;
+      document.getElementById("markerWrap").innerHTML = svg;
+      document.getElementById("caption").textContent = "DICT_4X4_50 · " + m.label;
+    }
+
+    render();
+  </script>
+</body>
+</html>
